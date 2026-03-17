@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>HATEOAS Market API</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f6f9;
+      color: #333;
+      display: flex;
+      justify-content: center;
+      padding: 48px 16px;
+    }
+
+    .container { max-width: 720px; width: 100%; }
+
+    h1 { font-size: 1.8rem; margin-bottom: 4px; }
+    .subtitle { color: #666; margin-bottom: 32px; font-size: 0.95rem; }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .card h2 { font-size: 1rem; margin-bottom: 14px; color: #444; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th { text-align: left; padding: 7px 10px; background: #f0f2f5; color: #555; }
+    td { padding: 7px 10px; border-top: 1px solid #eee; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      color: #fff;
+    }
+    .get    { background: #4CAF50; }
+    .post   { background: #2196F3; }
+    .put    { background: #FF9800; }
+    .delete { background: #f44336; }
+
+    .swagger-btn {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 10px 20px;
+      background: #1976D2;
+      color: #fff;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .swagger-btn:hover { background: #1565C0; }
+
+    .tag {
+      display: inline-block;
+      background: #e8f0fe;
+      color: #1a73e8;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <h1>🖥️ HATEOAS Market API</h1>
+    <p class="subtitle">IT 기기 & 전자제품 중고 마켓 · Spring HATEOAS 실습 프로젝트</p>
+
+    <!-- 상품 API -->
+    <div class="card">
+      <span class="tag">Products</span>
+      <h2>상품 API</h2>
+      <table>
+        <thead>
+          <tr><th>Method</th><th>URI</th><th>설명</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge post">POST</span></td>
+            <td>/api/products</td>
+            <td>상품 등록 (인증 필요)</td>
+          </tr>
+          <tr>
+            <td><span class="badge get">GET</span></td>
+            <td>/api/products</td>
+            <td>전체 상품 조회 (카테고리 필터, 페이징)</td>
+          </tr>
+          <tr>
+            <td><span class="badge get">GET</span></td>
+            <td>/api/products/{id}</td>
+            <td>상품 상세 조회</td>
+          </tr>
+          <tr>
+            <td><span class="badge put">PUT</span></td>
+            <td>/api/products/{id}</td>
+            <td>상품 수정 (본인만 가능)</td>
+          </tr>
+          <tr>
+            <td><span class="badge delete">DELETE</span></td>
+            <td>/api/products/{id}</td>
+            <td>상품 삭제 (본인만 가능)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 주문 API -->
+    <div class="card">
+      <span class="tag">Orders</span>
+      <h2>주문 API</h2>
+      <table>
+        <thead>
+          <tr><th>Method</th><th>URI</th><th>설명</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge post">POST</span></td>
+            <td>/api/orders</td>
+            <td>상품 주문 (인증 필요)</td>
+          </tr>
+          <tr>
+            <td><span class="badge get">GET</span></td>
+            <td>/api/orders/{orderId}</td>
+            <td>주문 내역 조회 (본인만 가능)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 인증 안내 -->
+    <div class="card">
+      <span class="tag">Auth</span>
+      <h2>인증 방식</h2>
+      <table>
+        <thead>
+          <tr><th>헤더</th><th>예시</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Authorization</td>
+            <td>Bearer eyJhbGciOiJIUzI1NiIs...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <a class="swagger-btn" href="/swagger-ui/index.html">📄 Swagger UI 열기</a>
+
+  </div>
+</body>
+</html>
