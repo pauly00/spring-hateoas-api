@@ -14,6 +14,8 @@ import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,6 +30,14 @@ public class ProductController {
 
     private final ProductService productService;
 
+    private Long getCurrentUserId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof Long id) {
+            return id;
+        }
+        return 1L; // 토큰 미제공 시 기본값 (테스트용)
+    }
+
     /**
      * POST /api/products - 상품 등록
      * @Valid → ProductRequest Bean Validation 실행 (실패 시 400 반환)
@@ -39,8 +49,7 @@ public class ProductController {
     public ResponseEntity<EntityModel<ProductResponse>> createProduct(
             @Valid @RequestBody ProductRequest request) {
 
-        // TODO: Spring Security 구현 후 JWT에서 userId 추출
-        Long userId = 1L; // 임시값
+        Long userId = getCurrentUserId();
 
         // 저장
         Product savedProduct = productService.save(request, userId);
@@ -83,8 +92,7 @@ public class ProductController {
     @Operation(summary = "상품 상세 조회", description = "id 입력, 본인 소유 상품이면 수정/삭제 링크, 재고 있으면 주문 링크 포함")
     @GetMapping("/{id}")
     public ResponseEntity<?> getProduct(@PathVariable Long id) {
-        // TODO: Spring Security 구현 후 JWT에서 userId 추출
-        Long userId = 1L; // 임시값
+        Long userId = getCurrentUserId();
 
         Product product = productService.findById(id); // 상품 조회
 
@@ -189,8 +197,7 @@ public class ProductController {
     public ResponseEntity<?> updateProduct(
             @PathVariable Long id,
             @RequestBody ProductRequest request) {
-        // TODO: Spring Security 구현 후 JWT에서 userId 추출
-        Long userId = 1L; // 임시값
+        Long userId = getCurrentUserId();
 
         Product updatedProduct = productService.update(id, request, userId); // 상품 수정
 
@@ -228,8 +235,7 @@ public class ProductController {
     @Operation(summary = "상품 삭제", description = "본인 소유 상품만 삭제 가능 · user1(kim_dev): id 1,4,7,10 · user2(lee_code): id 2,5,8,11 · user3(park_tech): id 3,6,9 · 성공 시 204 반환")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteProduct(@PathVariable Long id) {
-        // TODO: Spring Security 구현 후 JWT에서 userId 추출
-        Long userId = 1L; // 임시값
+        Long userId = getCurrentUserId();
 
         productService.delete(id, userId); // 상품 삭제
 

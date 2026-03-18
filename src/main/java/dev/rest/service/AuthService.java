@@ -1,5 +1,6 @@
 package dev.rest.service;
 
+import dev.rest.config.JwtUtil;
 import dev.rest.dto.LoginRequest;
 import dev.rest.dto.SignupRequest;
 import dev.rest.entity.User;
@@ -14,8 +15,10 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
 
-    public User login(LoginRequest request) {
+    // 로그인 성공 시 JWT 토큰 반환
+    public String login(LoginRequest request) {
         User user = userRepository.findByUsername(request.username())
                 .orElseThrow(() -> new RuntimeException("404 Not Found: 존재하지 않는 아이디"));
 
@@ -23,7 +26,7 @@ public class AuthService {
             throw new RuntimeException("401 Unauthorized: 비밀번호가 일치하지 않아 로그인할 수 없습니다");
         }
 
-        return user;
+        return jwtUtil.generateToken(user.getId());
     }
 
     public User signup(SignupRequest request) {

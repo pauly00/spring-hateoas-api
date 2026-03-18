@@ -13,6 +13,7 @@ HATEOAS를 적용하여 응답에 `_links`를 포함하고, 클라이언트가 �
 - Spring HATEOAS
 - Spring Security
 - Spring Validation
+- JWT (jjwt 0.12.6)
 - MySQL
 - Springdoc OpenAPI (Swagger UI)
 
@@ -52,12 +53,31 @@ users (사용자)
 ```
 
 1. 사용자가 로그인/회원가입한다
-2. 상품을 등록한다 (같은 사용자가 동일한 상품명 중복 등록 불가)
-3. 다른 사용자가 상품을 조회하고 주문한다
-4. 주문이 생성되면 해당 상품의 재고가 자동 차감된다
-5. 재고가 0이 되면 응답의 `order` 링크가 제거된다
+2. 로그인 시 JWT 토큰을 발급받는다
+3. 상품을 등록한다 (같은 사용자가 동일한 상품명 중복 등록 불가)
+4. 다른 사용자가 상품을 조회하고 주문한다
+5. 주문이 생성되면 해당 상품의 재고가 자동 차감된다
+6. 재고가 0이 되면 응답의 `order` 링크가 제거된다
 
-> **인증 미구현**: 현재 모든 요청의 userId는 `1L`(kim_dev)로 고정됩니다. JWT는 추후 구현 예정입니다.
+---
+
+## 인증 방식 (JWT)
+
+로그인 성공 시 JWT 토큰을 발급합니다.
+이후 API 요청 시 헤더에 토큰을 포함하면 해당 사용자로 인증됩니다.
+
+```
+Authorization: Bearer <token>
+```
+
+토큰을 포함하지 않으면 기본값(kim_dev, userId=1)으로 동작합니다.
+
+### Swagger UI에서 인증하는 방법
+
+1. **POST /api/auth/login** 실행 → 응답의 `token` 값 복사
+2. 우상단 **Authorize** 버튼 클릭
+3. 복사한 토큰 붙여넣기 → Authorize 클릭
+4. 이후 모든 API 요청에 토큰이 자동으로 포함됨
 
 ---
 
@@ -68,32 +88,34 @@ src/main/java/dev/rest/
 ├── config/
 │   ├── DataInitializer.java        초기 유저 비밀번호 BCrypt 변환 (앱 시작 시 1회)
 │   ├── GlobalExceptionHandler.java 전역 예외 처리 (4xx/5xx 상태코드 분기)
-│   ├── OpenApiConfig.java          Swagger UI 상단 정보 설정
-│   └── SecurityConfig.java         Spring Security 설정 + BCryptPasswordEncoder 빈
+│   ├── JwtFilter.java              요청마다 JWT 파싱 → SecurityContext에 userId 저장
+│   ├── JwtUtil.java                JWT 생성/파싱/검증
+│   ├── OpenApiConfig.java          Swagger UI 설정 (타이틀, Authorize 버튼)
+│   └── SecurityConfig.java         Spring Security + BCryptPasswordEncoder + JwtFilter 등록
 ├── controller/
 │   ├── AuthController.java         POST /api/auth/login, /signup
-│   ├── AuthResponse.java           인증 응답 DTO
+│   ├── AuthResponse.java           인증 응답 DTO (userId, username, message, token)
 │   ├── OrderController.java        POST /api/orders, GET /api/orders/{id}
 │   ├── OrderResponse.java          주문 응답 DTO
 │   ├── ProductController.java      상품 CRUD API
 │   └── ProductResponse.java        상품 응답 DTO
 ├── dto/
-│   ├── LoginRequest.java           로그인 요청 DTO
-│   ├── OrderRequest.java           주문 요청 DTO
-│   ├── ProductRequest.java         상품 요청 DTO
-│   └── SignupRequest.java          회원가입 요청 DTO
+│   ├── LoginRequest.java
+│   ├── OrderRequest.java
+│   ├── ProductRequest.java
+│   └── SignupRequest.java
 ├── entity/
-│   ├── Order.java                  주문 JPA 엔티티
-│   ├── Product.java                상품 JPA 엔티티
-│   └── User.java                   사용자 JPA 엔티티
+│   ├── Order.java
+│   ├── Product.java
+│   └── User.java
 ├── repository/
 │   ├── OrderRepository.java
 │   ├── ProductRepository.java
 │   └── UserRepository.java
 └── service/
-    ├── AuthService.java            로그인/회원가입 비즈니스 로직
-    ├── OrderService.java           주문 비즈니스 로직 + 재고 차감
-    └── ProductService.java         상품 비즈니스 로직 + 권한/중복 체크
+    ├── AuthService.java            로그인(JWT 발급) / 회원가입
+    ├── OrderService.java           주문 생성 + 재고 차감 / 주문 조회
+    └── ProductService.java         상품 CRUD + 권한/중복 체크
 ```
 
 ---
@@ -129,13 +151,13 @@ http://localhost:8080/swagger-ui/index.html
 
 ### users
 
-| id | username  | password | email         |
-|----|-----------|----------|---------------|
-| 1  | kim_dev   | kim1234  | kim@fisa.com  |
-| 2  | lee_code  | lee1234  | lee@fisa.com  |
-| 3  | park_tech | park1234 | park@fisa.com |
+| id | username  | 비밀번호 (로그인 시 입력값) | email         |
+|----|-----------|--------------------------|---------------|
+| 1  | kim_dev   | kim1234                  | kim@fisa.com  |
+| 2  | lee_code  | lee1234                  | lee@fisa.com  |
+| 3  | park_tech | park1234                 | park@fisa.com |
 
-> 비밀번호는 DB에 BCrypt 해시로 저장됩니다. 위 값은 로그인 시 입력값입니다.
+> 비밀번호는 DB에 BCrypt 해시로 저장됩니다.
 
 ### products (초기 11개)
 
@@ -153,8 +175,6 @@ http://localhost:8080/swagger-ui/index.html
 | 10 | 로지텍 MX Keys 키보드 | **kim_dev (1)** |
 | 11 | LG 27인치 4K 모니터 | lee_code (2) |
 
-> userId가 1로 고정이므로 수정/삭제는 **id 1, 4, 7, 10** 만 가능합니다.
-
 ---
 
 ## API 목록
@@ -163,7 +183,7 @@ http://localhost:8080/swagger-ui/index.html
 
 | Method | URL | 설명 |
 |--------|-----|------|
-| POST | /api/auth/login | 로그인 |
+| POST | /api/auth/login | 로그인 — JWT 토큰 발급 |
 | POST | /api/auth/signup | 회원가입 |
 
 ### Product
@@ -187,8 +207,6 @@ http://localhost:8080/swagger-ui/index.html
 
 ## 에러 응답 형식
 
-모든 에러는 `GlobalExceptionHandler`에서 처리되어 아래 형식으로 반환됩니다.
-
 ```json
 {
   "timestamp": "2026-03-18T10:00:00",
@@ -203,8 +221,8 @@ http://localhost:8080/swagger-ui/index.html
 | 400 | 재고 부족 |
 | 401 | 비밀번호 불일치 |
 | 403 | 다른 사람 상품 수정/삭제, 다른 사람 주문 조회 |
-| 404 | 존재하지 않는 상품/주문 |
-| 409 | 아이디/이메일 중복, 동일 상품명 중복 등록 |
+| 404 | 존재하지 않는 상품/주문/아이디 |
+| 409 | 아이디·이메일 중복, 동일 상품명 중복 등록 |
 
 ---
 
@@ -216,7 +234,7 @@ http://localhost:8080/swagger-ui/index.html
 { "username": "kim_dev", "password": "kim1234" }
 ```
 
-응답 `200` — `_links`에 products 목록 링크 포함
+응답 `200` — `token` 값을 복사해서 우상단 **Authorize**에 입력
 
 ---
 
@@ -226,7 +244,7 @@ http://localhost:8080/swagger-ui/index.html
 { "username": "new_user", "password": "pass1234", "email": "new@fisa.com" }
 ```
 
-응답 `201` — `_links`에 login 링크 포함
+응답 `201`
 
 ---
 
@@ -242,7 +260,7 @@ http://localhost:8080/swagger-ui/index.html
 }
 ```
 
-응답 `201` — 동일 사용자가 같은 상품명 재등록 시 `409` 반환
+응답 `201` — 동일 사용자가 같은 상품명 재등록 시 `409`
 
 ---
 
@@ -263,10 +281,10 @@ http://localhost:8080/swagger-ui/index.html
 
 id에 `1~11` 입력
 
-| 응답 `_links` | 포함 조건 |
-|--------------|-----------|
-| update-product, delete-product | id가 1, 4, 7, 10일 때 (kim_dev 소유) |
-| order | 재고 > 0 일 때 |
+| `_links` | 포함 조건 |
+|----------|-----------|
+| update-product, delete-product | 본인 소유 상품 |
+| order | 재고 > 0 |
 
 ---
 
@@ -274,21 +292,17 @@ id에 `1~11` 입력
 
 | 사용자 | 수정 가능 id |
 |--------|-------------|
-| kim_dev (현재 고정) | **1, 4, 7, 10** |
+| kim_dev | 1, 4, 7, 10 |
 | lee_code | 2, 5, 8, 11 |
 | park_tech | 3, 6, 9 |
 
-다른 사람 상품 요청 시 → `403 본인 소유 상품이 아니라 수정할 수 없습니다`
-
-응답 `200`
+다른 사람 상품 수정 시 → `403 본인 소유 상품이 아니라 수정할 수 없습니다`
 
 ---
 
 ### 7. DELETE /api/products/{id} — 상품 삭제
 
-수정과 동일한 소유자 규칙 적용. 다른 사람 상품 요청 시 → `403`
-
-응답 `204` (응답 바디 없음)
+수정과 동일한 소유자 규칙 적용. 성공 시 `204` (응답 바디 없음)
 
 ---
 
@@ -309,9 +323,8 @@ id에 `1~11` 입력
 
 ### 9. GET /api/orders/{orderId} — 주문 조회
 
-주문 생성 후 응답의 `_links.self`에서 orderId 확인 후 입력
-
-다른 사람 주문 조회 시 → `403 본인 주문이 아니라 조회할 수 없습니다`
+주문 생성 후 응답의 `_links.self`에서 orderId 확인 후 입력.
+다른 사람 주문 조회 시 → `403`
 
 ---
 
@@ -319,7 +332,7 @@ id에 `1~11` 입력
 
 | 항목 | 내용 |
 |------|------|
-| 인증 | userId 하드코딩 (`1L`, kim_dev), JWT 미구현 |
+| 토큰 미제공 시 | 기본값 kim_dev (userId=1)으로 동작 |
 | 동시성 | 재고 차감 시 동시 주문에 대한 처리 없음 |
 | 상품 중복 기준 | 동일 사용자의 동일 상품명 — `UNIQUE(name, user_id)` |
 
@@ -327,17 +340,12 @@ id에 `1~11` 입력
 
 ## DB 중복 데이터 정리 (기존 DB 사용 시)
 
-앱 재시작마다 상품이 중복 삽입된 경우 아래 쿼리로 정리합니다.
-
 ```sql
--- 1. 주문 먼저 삭제 (FK 제약)
 DELETE FROM orders;
 
--- 2. 중복 상품 제거: (name, user_id) 기준 가장 낮은 id만 남김
 DELETE p1 FROM products p1
 INNER JOIN products p2
   ON p1.name = p2.name AND p1.user_id = p2.user_id AND p1.id > p2.id;
 
--- 3. UNIQUE 제약 추가 (없는 경우)
 ALTER TABLE products ADD CONSTRAINT uq_product_name_user UNIQUE (name, user_id);
 ```

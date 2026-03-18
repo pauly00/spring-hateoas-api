@@ -3,6 +3,7 @@ package dev.rest.controller;
 import dev.rest.dto.LoginRequest;
 import dev.rest.dto.SignupRequest;
 import dev.rest.entity.User;
+import dev.rest.repository.UserRepository;
 import dev.rest.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -11,10 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.Link;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -26,6 +24,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 public class AuthController {
 
     private final AuthService authService;
+    private final UserRepository userRepository;
 
     @Operation(
             summary = "로그인",
@@ -33,9 +32,10 @@ public class AuthController {
     )
     @PostMapping("/login")
     public ResponseEntity<EntityModel<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
-        User user = authService.login(request);
+        String token = authService.login(request);
 
-        AuthResponse response = new AuthResponse(user.getId(), user.getUsername(), "로그인 성공");
+        User user = userRepository.findByUsername(request.username()).orElseThrow();
+        AuthResponse response = new AuthResponse(user.getId(), user.getUsername(), "로그인 성공", token);
 
         EntityModel<AuthResponse> entityModel = EntityModel.of(response);
         entityModel.add(Link.of("/api/products").withRel("products"));
@@ -52,7 +52,7 @@ public class AuthController {
     public ResponseEntity<EntityModel<AuthResponse>> signup(@Valid @RequestBody SignupRequest request) {
         User user = authService.signup(request);
 
-        AuthResponse response = new AuthResponse(user.getId(), user.getUsername(), "회원가입 성공");
+        AuthResponse response = new AuthResponse(user.getId(), user.getUsername(), "회원가입 성공", null);
 
         EntityModel<AuthResponse> entityModel = EntityModel.of(response);
         entityModel.add(linkTo(methodOn(AuthController.class).login(null)).withRel("login"));
@@ -62,4 +62,5 @@ public class AuthController {
                 linkTo(methodOn(AuthController.class).login(null)).toUri()
         ).body(entityModel);
     }
+
 }
