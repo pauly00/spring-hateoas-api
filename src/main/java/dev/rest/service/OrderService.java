@@ -32,7 +32,7 @@ public class OrderService {
                 .orElseThrow(() -> new RuntimeException("404 Not Found: 상품 " + request.productId())); // 상품 미존재 시 404
 
         if (product.getStock() < request.quantity()) {
-            throw new RuntimeException("400 Bad Request: 재고 부족"); // 재고 부족 시 400 예외 발생
+            throw new RuntimeException("400 Bad Request: 재고가 부족합니다 (현재 재고=" + product.getStock() + ", 요청 수량=" + request.quantity() + ")");
         }
 
         product.setStock(product.getStock() - request.quantity()); // 재고 차감
@@ -59,7 +59,7 @@ public class OrderService {
                 .orElseThrow(() -> new RuntimeException("404 Not Found: 주문 " + orderId)); // 주문 미존재 시 404
 
         if (!order.getUserId().equals(userId)) {
-            throw new RuntimeException("403 Forbidden: 조회 권한 없음"); // 주문자 불일치 시 403 예외 발생
+            throw new RuntimeException("403 Forbidden: 본인 주문이 아니라 조회할 수 없습니다 (주문 id=" + orderId + ")");
         }
 
         return order; // 조회된 주문 반환

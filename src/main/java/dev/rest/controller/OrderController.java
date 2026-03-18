@@ -3,6 +3,8 @@ package dev.rest.controller;
 import dev.rest.dto.OrderRequest;
 import dev.rest.entity.Order;
 import dev.rest.service.OrderService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.hateoas.EntityModel;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
 
+@Tag(name = "Order", description = "주문 생성/조회")
 @RestController
 @RequestMapping("/api/orders")
 @RequiredArgsConstructor
@@ -20,6 +23,7 @@ public class OrderController {
 
     private final OrderService orderService;
 
+    @Operation(summary = "주문 생성", description = "productId(1~11)와 quantity(재고 이하) 입력, 성공 시 재고 자동 차감")
     @PostMapping
     public ResponseEntity<EntityModel<?>> createOrder(@Valid @RequestBody OrderRequest request) {
         Long userId = 1L; // 사용자 ID 임시값 세팅
@@ -45,6 +49,7 @@ public class OrderController {
                 .body(entityModel); // 응답 반환
     }
 
+    @Operation(summary = "주문 조회", description = "주문 생성 후 발급된 orderId 입력, 본인 주문만 조회 가능")
     @GetMapping("/{orderId}")
     public ResponseEntity<EntityModel<?>> getOrder(@PathVariable Long orderId) {
         Long userId = 1L; // 사용자 ID 임시값 세팅

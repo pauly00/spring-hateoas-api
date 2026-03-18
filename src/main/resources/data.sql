@@ -2,12 +2,12 @@
 -- IT 기기 & 전자제품 중고 마켓 - 초기 데이터
 -- =============================================
 
-INSERT INTO users (username, password, email) VALUES
+INSERT IGNORE INTO users (username, password, email) VALUES
     ('kim_dev',   '$2a$10$placeholder', 'kim@fisa.com'),
     ('lee_code',  '$2a$10$placeholder', 'lee@fisa.com'),
     ('park_tech', '$2a$10$placeholder', 'park@fisa.com');
 
-INSERT INTO products (name, description, price, stock, category, user_id) VALUES
+INSERT IGNORE INTO products (name, description, price, stock, category, user_id) VALUES
     -- 노트북
     ('맥북 프로 16인치 M3', '2023년형 M3 Pro 칩 탑재. 스크래치 없는 상태 좋은 중고품.', 3200000, 1, '노트북', 1),
     ('LG 그램 17인치', '배터리 수명 20시간. 가벼운 무게가 장점. 박스 있음.', 1100000, 2, '노트북', 2),

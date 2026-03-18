@@ -12,4 +12,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     // SELECT * FROM products WHERE category = ? + 페이징
     // 메서드명 규칙(findBy + 필드명)으로 Spring Data JPA가 쿼리 자동 생성
     Page<Product> findByCategory(String category, Pageable pageable);
+
+    boolean existsByNameAndUserId(String name, Long userId);
 }

@@ -3,6 +3,8 @@ package dev.rest.controller;
 import dev.rest.dto.ProductRequest;
 import dev.rest.entity.Product;
 import dev.rest.service.ProductService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -18,7 +20,7 @@ import java.util.List;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
 
-// 상품 관련 REST API 엔드포인트
+@Tag(name = "Product", description = "상품 등록/조회/수정/삭제")
 @RestController
 @RequestMapping("/api/products")
 @RequiredArgsConstructor
@@ -32,6 +34,7 @@ public class ProductController {
      * EntityModel.of() → 응답 객체에 _links 필드 추가 (HATEOAS)
      * linkTo(methodOn(...)) → 메서드 기반으로 URL 자동 생성
      */
+    @Operation(summary = "상품 등록", description = "name, description, price, stock, category 입력")
     @PostMapping
     public ResponseEntity<EntityModel<ProductResponse>> createProduct(
             @Valid @RequestBody ProductRequest request) {
@@ -77,6 +80,7 @@ public class ProductController {
      *  5. 인증된 사용자 && 재고 > 0  → order 링크 추가 (/api/orders, POST)
      *  6. 200 OK 반환
      */
+    @Operation(summary = "상품 상세 조회", description = "id 입력, 본인 소유 상품이면 수정/삭제 링크, 재고 있으면 주문 링크 포함")
     @GetMapping("/{id}")
     public ResponseEntity<?> getProduct(@PathVariable Long id) {
         // TODO: Spring Security 구현 후 JWT에서 userId 추출
@@ -125,6 +129,7 @@ public class ProductController {
      *  4. page.hasNext() / page.hasPrevious() 로 링크 조건 분기
      *  5. 200 OK 반환
      */
+    @Operation(summary = "상품 목록 조회", description = "category 필터 선택, page/size 입력, sort는 null로 설정")
     @GetMapping
     public ResponseEntity<?> getAllProducts(
             @RequestParam(required = false) String category,
@@ -179,6 +184,7 @@ public class ProductController {
      *  3. 링크 추가: self(GET), profile, list-products, delete-product
      *  4. 200 OK 반환
      */
+    @Operation(summary = "상품 수정", description = "본인 소유 상품만 수정 가능 · user1(kim_dev): id 1,4,7,10 · user2(lee_code): id 2,5,8,11 · user3(park_tech): id 3,6,9")
     @PutMapping("/{id}")
     public ResponseEntity<?> updateProduct(
             @PathVariable Long id,
@@ -219,6 +225,7 @@ public class ProductController {
      *  3. 링크 추가: self, profile, list-products
      *  4. 204 No Content 반환 (ResponseEntity.noContent().build())
      */
+    @Operation(summary = "상품 삭제", description = "본인 소유 상품만 삭제 가능 · user1(kim_dev): id 1,4,7,10 · user2(lee_code): id 2,5,8,11 · user3(park_tech): id 3,6,9 · 성공 시 204 반환")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteProduct(@PathVariable Long id) {
         // TODO: Spring Security 구현 후 JWT에서 userId 추출
